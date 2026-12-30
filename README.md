@@ -6,6 +6,8 @@ of Braille dots, and be coloured. Colours can't be kept in plain text, so colour
 
 Everything runs in the browser: there is no server, no build step, and no dependency. Images are never uploaded.
 
+**Live site:** <http://timothylo.uk/Charcoal/>
+
 ## Run it
 
 Open `index.html` in a browser. To publish it, put `index.html`, `styles.css`, `ascii.js`, `crop.js`,
