@@ -1,0 +1,41 @@
+import sys, numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont
+src, out, cols, mode = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+CW, CH = 9, 20
+font = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 16)
+def glyph(c):
+    im = Image.new("L", (CW, CH), 0); ImageDraw.Draw(im).text((0, 2), c, 255, font=font)
+    return np.asarray(im, np.float32) / 255
+RAMP = " .:-=+*#%@"
+EDGE = " .,:;'\"-_~=+*^/\\|()[]<>#%@"
+rgb = np.asarray(Image.open(src).convert("RGB"), np.float32) / 255
+h, w, _ = rgb.shape; rows = round(h / w * cols * CW / CH); size = (cols * CW, rows * CH)
+rgb = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
+R, Gc, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+g = .5 * R + .4 * Gc + .1 * B
+g = g + .9 * (g - cv2.GaussianBlur(g, (0, 0), 6)) + 0.35 * (g - cv2.GaussianBlur(g, (0, 0), 30))
+g = np.clip((g - .10) / (.88 - .10), 0, 1)
+# blue background -> soft mask -> faint, compressed tone so the subject stands out
+blue = np.clip((B - R - .06) / .10, 0, 1)
+top, lft = int(size[1] * .09), int(size[0] * .4)
+blue[:top, :lft] = np.maximum(blue[:top, :lft], np.clip((B - R + .06) / .06, 0, 1)[:top, :lft])
+blue = cv2.GaussianBlur(blue, (0, 0), 3)
+bgtone = .11 + .02 * g if mode == "dark" else .80 + .14 * g
+g = g * (1 - blue) + bgtone * blue
+t = g ** 1.15 if mode == "dark" else (1 - g) ** 1.0
+cells = t.reshape(rows, CH, cols, CW).transpose(0, 2, 1, 3).reshape(-1, CH, CW)
+def feat(a):
+    b = np.stack([cv2.resize(cv2.GaussianBlur(x, (0, 0), 1.5), (3, 5), interpolation=cv2.INTER_AREA) for x in a]).reshape(len(a), -1)
+    return a.mean((1, 2)), b - b.mean(1, keepdims=True)
+cm, cs = feat(cells)
+rl = np.linspace(0, 1, len(RAMP)); flat = np.abs(cm[:, None] - rl[None]).argmin(1)
+E = np.stack([glyph(c) for c in EDGE]); em, es = feat(E); k = em.max(); em, es = em / k, es / (k * 2)
+d = 6 * (cm[:, None] - em[None]) ** 2 + ((cs[:, None] - es[None]) ** 2).sum(-1)
+edge = d.argmin(1); struct = cs.std(1) > .22
+idx = np.array([EDGE[e] if s else RAMP[f] for e, f, s in zip(edge, flat, struct)]).reshape(rows, cols)
+lines = ["".join(r).rstrip() for r in idx]
+open(out + ".txt", "w", newline="\n").write("\n".join(lines) + "\n")
+bg, fg = ((13, 17, 23), (230, 237, 243)) if mode == "dark" else ((255, 255, 255), (31, 35, 40))
+im = Image.new("RGB", size, bg); dr = ImageDraw.Draw(im)
+for y, l in enumerate(lines): dr.text((0, y * CH + 2), l, fg, font=font)
+im.save(out + ".png"); print(cols, rows, struct.mean())

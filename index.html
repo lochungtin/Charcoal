@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Charcoal: turn an image into ASCII art</title>
+  <meta name="description" content="Turn an image into ASCII art in your browser. Adjust the contrast and size, then copy it or download it as Markdown.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317181b'/%3E%3Cpath d='M9 23 19.5 12.5' stroke='%23f4f4f5' stroke-width='6'/%3E%3Cpath d='m19.5 12.5 3.5-3.5' stroke='%23ff5a26' stroke-width='6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="panel">
+    <header>
+      <h1>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="mark-tile" width="32" height="32" rx="9"/>
+          <path class="mark-stick" d="M9 23 19.5 12.5"/>
+          <path class="mark-ember" d="m19.5 12.5 3.5-3.5"/>
+        </svg>
+        Charcoal
+      </h1>
+      <p>Turn an image into ASCII art. Your image stays in this browser.</p>
+    </header>
+
+    <div class="picker">
+      <input class="visually-hidden" type="file" id="file" accept="image/*">
+      <label class="chooser" for="file" id="chooser">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m4 17 4.6-4.6a2 2 0 0 1 2.8 0l7.6 7.6M13.5 14.5l1.6-1.6a2 2 0 0 1 2.8 0l2.6 2.6"/></svg>
+        <canvas class="thumb" id="thumb" width="96" height="96" aria-hidden="true"></canvas>
+        <span class="file-name" id="file-name"></span>
+        <span class="chooser-action" id="file-label">Choose an image</span>
+      </label>
+      <button class="paste" type="button" id="paste" title="Paste an image" aria-label="Paste an image from the clipboard">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7.5a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-10A2.5 2.5 0 0 0 16.5 5H15"/><rect x="9" y="3" width="6" height="4" rx="1.5"/></svg>
+      </button>
+      <p class="error" id="error" role="alert"></p>
+    </div>
+
+    <form id="controls" autocomplete="off">
+      <fieldset class="all-controls" id="fields" disabled>
+        <fieldset class="choice">
+          <legend>Crop shape</legend>
+          <div class="segments segments-shapes">
+            <label class="segment segment-shape" style="--glyph-w: 14px; --glyph-h: 12px"><input class="visually-hidden" type="radio" name="aspect" value="free" checked>Freeform</label>
+            <label class="segment segment-shape" style="--glyph-w: 16px; --glyph-h: 9px"><input class="visually-hidden" type="radio" name="aspect" value="16:9">16:9</label>
+            <label class="segment segment-shape" style="--glyph-w: 15px; --glyph-h: 11px"><input class="visually-hidden" type="radio" name="aspect" value="4:3">4:3</label>
+            <label class="segment segment-shape" style="--glyph-w: 12px; --glyph-h: 12px"><input class="visually-hidden" type="radio" name="aspect" value="1:1">1:1</label>
+            <label class="segment segment-shape" style="--glyph-w: 11px; --glyph-h: 15px"><input class="visually-hidden" type="radio" name="aspect" value="3:4">3:4</label>
+            <label class="segment segment-shape" style="--glyph-w: 9px; --glyph-h: 16px"><input class="visually-hidden" type="radio" name="aspect" value="9:16">9:16</label>
+          </div>
+        </fieldset>
+
+        <div class="sliders">
+          <div class="row">
+            <span>Adjustments</span>
+            <button class="reset" type="button" id="reset" aria-disabled="true">Reset sliders</button>
+          </div>
+          <div class="slider">
+            <label for="brightness">Brightness</label>
+            <input type="range" id="brightness" min="-100" max="100" step="5" value="0">
+            <output id="brightness-value" for="brightness">0</output>
+          </div>
+          <div class="slider">
+            <label for="contrast">Contrast</label>
+            <input type="range" id="contrast" min="20" max="300" step="5" value="100">
+            <output id="contrast-value" for="contrast">100%</output>
+          </div>
+          <div class="slider">
+            <label for="detail">Detail</label>
+            <input type="range" id="detail" min="0" max="300" step="10" value="100">
+            <output id="detail-value" for="detail">100%</output>
+          </div>
+          <div class="slider">
+            <label for="cols" title="In characters">Width</label>
+            <input type="range" id="cols-range" aria-label="Width in characters" min="10" max="300" value="100">
+            <input type="number" id="cols" title="In characters" inputmode="numeric" min="10" max="300" value="100">
+          </div>
+          <div class="slider">
+            <label for="rows" title="In lines">Height</label>
+            <input type="range" id="rows-range" aria-label="Height in lines" min="1" max="300" value="45">
+            <input type="number" id="rows" title="In lines" inputmode="numeric" min="1" max="300" value="45">
+          </div>
+          <label class="row">
+            Keep proportions
+            <input class="switch" type="checkbox" role="switch" id="lock" checked>
+          </label>
+        </div>
+
+        <div class="rows">
+          <div class="row" role="radiogroup" aria-labelledby="style-label">
+            <span id="style-label">Characters</span>
+            <div class="segments">
+              <label class="segment"><input class="visually-hidden" type="radio" name="style" value="text" checked>Text</label>
+              <label class="segment"><input class="visually-hidden" type="radio" name="style" value="braille">Braille</label>
+            </div>
+          </div>
+          <div id="blanks" hidden>
+            <div class="row" role="radiogroup" aria-labelledby="blanks-label">
+              <span id="blanks-label">Blank areas</span>
+              <div class="segments">
+                <label class="segment"><input class="visually-hidden" type="radio" name="blanks" value="spaces" checked>Spaces</label>
+                <label class="segment"><input class="visually-hidden" type="radio" name="blanks" value="dots">Dots</label>
+              </div>
+            </div>
+            <p class="hint" id="blanks-hint">Spaces can shift rows in some Windows apps</p>
+          </div>
+          <div class="row" role="radiogroup" aria-labelledby="mode-label">
+            <span id="mode-label" title="The background the art will be shown on">Background</span>
+            <div class="segments">
+              <label class="segment segment-dark"><input class="visually-hidden" type="radio" name="mode" value="dark" checked>Dark</label>
+              <label class="segment segment-light"><input class="visually-hidden" type="radio" name="mode" value="light">Light</label>
+            </div>
+          </div>
+          <label class="row">
+            <span>Colour <span class="note" id="colour-note" hidden>only the .png keeps it</span></span>
+            <input class="switch" type="checkbox" role="switch" id="colour">
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="button button-primary" type="button" id="copy">
+            <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5v-2a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h2"/></svg>
+            <svg class="icon icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            <span id="copy-label">Copy to clipboard</span>
+          </button>
+          <div class="downloads">
+            <button class="button" type="button" id="download">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M4.5 19.5h15"/></svg>
+              Download .md
+            </button>
+            <button class="button" type="button" id="download-png" hidden>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M4.5 19.5h15"/></svg>
+              .png
+            </button>
+          </div>
+        </div>
+      </fieldset>
+    </form>
+    <p class="visually-hidden" id="status" role="status"></p>
+  </div>
+
+  <main class="stages" id="stages">
+    <section class="original" id="original" aria-labelledby="original-title" hidden>
+      <div class="original-bar">
+        <h2 id="original-title">Image</h2>
+        <p class="crop-hint" id="crop-hint">Drag to crop</p>
+        <button class="crop-reset" type="button" id="crop-reset" aria-label="Reset crop" hidden>Reset<span class="wide-only"> crop</span></button>
+        <div class="tools" role="group" aria-label="Rotate and flip">
+          <button type="button" data-turn="left" title="Rotate left" aria-label="Rotate left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5V10h5.5M4.3 10A8.3 8.3 0 1 1 4 14.5"/></svg>
+          </button>
+          <button type="button" data-turn="right" title="Rotate right" aria-label="Rotate right">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4.5V10h-5.5M19.7 10A8.3 8.3 0 1 0 20 14.5"/></svg>
+          </button>
+          <button type="button" data-turn="horizontal" title="Flip left to right" aria-label="Flip left to right">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M12 10.5v3M12 17.5v3M8.5 7v10H3.5zM15.5 7v10h5z"/></svg>
+          </button>
+          <button type="button" data-turn="vertical" title="Flip top to bottom" aria-label="Flip top to bottom">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h3M10.5 12h3M17.5 12h3M7 8.5h10V3.5zM7 15.5h10v5z"/></svg>
+          </button>
+        </div>
+        <div class="segments segments-small" role="radiogroup" aria-label="Show the image in">
+          <label class="segment"><input class="visually-hidden" type="radio" name="view" value="grayscale" autocomplete="off" checked>Grayscale</label>
+          <label class="segment"><input class="visually-hidden" type="radio" name="view" value="original" autocomplete="off">Original</label>
+        </div>
+      </div>
+      <div class="original-fit">
+        <div class="cropper is-full" id="cropper">
+          <canvas id="preview" role="img"></canvas>
+          <div class="crop-shade"></div>
+          <div class="crop-box" id="crop-box" tabindex="0" role="group"
+            aria-label="Crop area. Arrow keys move it. Shift and arrow keys resize it.">
+            <span data-edges="n"></span><span data-edges="e"></span><span data-edges="s"></span><span data-edges="w"></span>
+            <span data-edges="nw"></span><span data-edges="ne"></span><span data-edges="se"></span><span data-edges="sw"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stage" id="sheet" data-mode="dark">
+      <div class="art-frame" id="frame">
+        <pre class="art" id="art" role="img" aria-label="A shaded sphere drawn in ASCII characters"></pre>
+        <canvas class="tint" id="tint" hidden></canvas>
+      </div>
+      <label class="prompt" id="prompt" for="file">
+        <span class="for-mouse">Drop or paste an image, or click to choose one</span>
+        <span class="for-touch">Tap to choose an image</span>
+      </label>
+    </div>
+  </main>
+
+  <script src="ascii.js"></script>
+  <script src="crop.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

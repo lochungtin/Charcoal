@@ -1,0 +1,612 @@
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #ecedef;
+  --field: #ffffff;
+  --well: #dcdee2;
+  --line: #d0d2d7;
+  --ink: #17181b;
+  --muted: #5a5d64;
+  --ember: #f04a16;
+  --error: #ad2f0a;
+  /* The stage follows the "background it will be shown on" choice, not the system theme. */
+  --stage-dark: #101113;
+  --stage-light: #ffffff;
+  --chalk: #f4f4f5;
+  --ui: "Hanken Grotesk", system-ui, sans-serif;
+  /* The same families GitHub uses for code blocks. app.js also measures character shapes with them. */
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1e21;
+    --field: #2b2d31;
+    --well: #131416;
+    --line: #3d4046;
+    --ink: #f4f4f5;
+    --muted: #a5a8b0;
+    --ember: #ff6a3a;
+    --error: #ff9473;
+    --stage-dark: #0c0d0e;
+    --stage-light: #f7f7f8;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 344px minmax(0, 1fr);
+  gap: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px/1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p, fieldset { margin: 0; }
+fieldset { min-width: 0; border: 0; padding: 0; }
+legend { padding: 0; }
+input, button { font: inherit; font-variant-numeric: inherit; color: inherit; }
+
+:focus-visible,
+.visually-hidden:focus-visible + .chooser,
+.segment:has(:focus-visible) {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Control column ---- */
+
+.panel {
+  padding: 14px 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.mark { width: 32px; height: 32px; fill: none; stroke-width: 6; }
+.mark-tile { fill: var(--ink); }
+.mark-stick { stroke: var(--bg); }
+.mark-ember { stroke: var(--ember); }
+header p { margin-top: 10px; color: var(--muted); text-wrap: pretty; }
+/* The introduction has done its job once there is an image, and the controls need the room. */
+body:has(.has-image) header p { display: none; }
+
+.picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.picker .error { width: 100%; }
+.error:empty { display: none; }
+.paste {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.paste:hover { border-color: var(--muted); }
+
+/* Starts as the main button, then turns into a row showing the current image. */
+.chooser {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.chooser:hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+.chooser .thumb, .chooser .file-name { display: none; }
+
+.chooser.has-image {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 7px 14px 7px 7px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+}
+.chooser.has-image:hover { border-color: var(--muted); }
+.chooser.has-image .icon { display: none; }
+.chooser.has-image .thumb { display: block; flex: none; width: 48px; height: 48px; border-radius: 8px; }
+.chooser.has-image .file-name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chooser.has-image .chooser-action { color: var(--muted); }
+
+.error { color: var(--error); font-weight: 600; }
+
+.all-controls { display: grid; gap: 12px; transition: opacity 0.2s; }
+.all-controls:disabled { opacity: 0.4; }
+.all-controls:disabled * { cursor: not-allowed; }
+
+/* A label, a slider and its value on one line. */
+.sliders, .rows { display: grid; gap: 4px; font-weight: 600; }
+.rows { gap: 5px; }
+.slider {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 10px;
+}
+.slider output { text-align: right; }
+.reset {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.reset:hover { border-color: var(--muted); }
+.reset[aria-disabled="true"] { border-color: transparent; background: transparent; color: var(--muted); cursor: default; }
+
+input[type="number"] {
+  width: 58px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+  text-align: right;
+  appearance: textfield;
+  transition: border-color 0.15s;
+}
+input[type="number"]:enabled:hover { border-color: var(--muted); }
+input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+/* A charcoal stick with an ember at the tip. app.js keeps --p at the slider's position, 0 to 1. */
+input[type="range"] {
+  --p: 0.3;
+  --grip: 20px;
+  --tip: calc(var(--p) * (100% - var(--grip)) + var(--grip) / 2);
+  --track: linear-gradient(90deg,
+    var(--ink) calc(var(--tip) - 7px),
+    transparent 0 calc(var(--tip) + 7px),
+    var(--well) 0);
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  border-radius: 9px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 14px; border-radius: 5px; background: var(--track); }
+input[type="range"]::-moz-range-track { height: 14px; border-radius: 5px; background: var(--track); }
+input[type="range"]:focus-visible { outline-offset: 1px; }
+/* The transparent sides make the 6px tip easier to grab. */
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--grip);
+  height: 28px;
+  margin-top: -7px;
+  border: solid transparent;
+  border-width: 0 7px;
+  border-radius: 10px / 3px;
+  background: var(--ember) padding-box;
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--grip);
+  height: 28px;
+  border: solid transparent;
+  border-width: 0 7px;
+  border-radius: 10px / 3px;
+  background: var(--ember) padding-box;
+}
+
+/* A label on the left and its control on the right. */
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+label.row { cursor: pointer; }
+.row .segments { flex: none; width: 196px; }
+
+.switch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 4px;
+  border: 2px solid var(--muted);
+  border-radius: 13px;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.switch::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s, background-color 0.15s;
+}
+.switch:checked { border-color: var(--ink); background: var(--ink); }
+.switch:checked::before { background: var(--bg); transform: translateX(18px); }
+
+.choice legend { margin-bottom: 9px; font-weight: 600; }
+.segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--well);
+}
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 38px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.segment-dark::before, .segment-light::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--stage-dark);
+}
+.segment-light::before { background: var(--stage-light); }
+
+.row .segment { min-height: 30px; border-radius: 8px; }
+.row .segments { padding: 3px; border-radius: 11px; }
+
+.segments-shapes { grid-template-columns: repeat(3, 1fr); }
+.segment-shape { gap: 7px; min-height: 36px; }
+.segment-shape::before {
+  content: "";
+  width: var(--glyph-w);
+  height: var(--glyph-h);
+  border: 1.5px solid currentColor;
+  border-radius: 2.5px;
+}
+.segment-shape:first-child::before { border-style: dashed; }
+
+.segments-small { margin-left: auto; gap: 2px; padding: 3px; border-radius: 11px; background: var(--bg); }
+.segments-small .segment { min-height: 28px; padding: 0 11px; border-radius: 8px; font-size: 14px; }
+.segment:hover { color: var(--ink); }
+.segment:has(:checked) {
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+/* Stays in view when the window is too short for all the controls. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding-block: 6px 12px;
+  background: var(--bg);
+  box-shadow: 0 -6px 8px var(--bg);
+}
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--well);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.button:enabled:hover { background: color-mix(in srgb, var(--well) 90%, var(--ink)); }
+.button:enabled:active { transform: scale(0.985); }
+.downloads { display: flex; gap: 8px; }
+.downloads .button { flex: 1 1 auto; }
+.hint { margin-top: 2px; color: var(--muted); font-size: 13.5px; font-weight: 500; }
+.note { margin-left: 6px; color: var(--muted); font-weight: 500; }
+.button-primary { background: var(--ink); color: var(--bg); }
+.button-primary:enabled:hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+.icon-done, .is-done .icon-copy { display: none; }
+.is-done .icon-done { display: block; }
+
+/* ---- Original and ASCII, side by side or stacked ---- */
+
+.stages {
+  position: sticky;
+  top: 12px;
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+}
+/* Wide images stack, so the ASCII keeps the full width. Tall ones sit side by side if there is room. */
+.stages.has-image { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+@media (min-width: 1100px) {
+  .stages.has-image.is-tall {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* ---- Original image and crop ---- */
+
+.original {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 12px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 24px;
+  background: var(--well);
+}
+/* The height is fixed because its contents change during a drag, and the image must not move then. */
+.original-bar { flex: none; display: flex; align-items: center; gap: 12px; height: 34px; white-space: nowrap; }
+h2 { font-size: 15px; font-weight: 650; }
+.tools { margin-left: auto; display: flex; gap: 2px; }
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+.tools button:hover { background: var(--field); }
+.original-bar .segments-small { margin-left: 0; }
+/* In a narrow panel the tools get a line of their own. */
+@container (max-width: 560px) {
+  .original-bar { flex-wrap: wrap; align-content: space-between; height: 74px; }
+  .original-bar .segments-small { margin-left: auto; }
+  .tools { order: 1; width: 100%; justify-content: center; gap: 14px; }
+}
+@container (max-width: 340px) {
+  .original h2, .wide-only { display: none; }
+}
+
+.crop-hint { color: var(--muted); }
+.crop-reset {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--field);
+  font-weight: 600;
+  cursor: pointer;
+}
+.crop-reset:hover { background: color-mix(in srgb, var(--field) 92%, var(--ink)); }
+
+.original-fit {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+/* app.js sets --ratio (width / height) and the crop as --x --y --w --h, 0 to 1. */
+.cropper {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cropper canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.crop-shade {
+  --l: calc(var(--x) * 100%);
+  --t: calc(var(--y) * 100%);
+  --r: calc((var(--x) + var(--w)) * 100%);
+  --b: calc((var(--y) + var(--h)) * 100%);
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.62);
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--l) var(--t), var(--r) var(--t), var(--r) var(--b), var(--l) var(--b), var(--l) var(--t));
+}
+.is-full .crop-shade { display: none; }
+.crop-box {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--w) * 100%);
+  height: calc(var(--h) * 100%);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.35);
+  cursor: move;
+}
+.is-full .crop-box { cursor: inherit; }
+.crop-box:focus-visible { outline-offset: 5px; }
+
+/* The whole edge can be dragged, not just its marker. Corners come last, so they win. */
+[data-edges] { position: absolute; display: grid; place-items: center; }
+[data-edges]::before {
+  content: "";
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+[data-edges="n"], [data-edges="s"] { inset-inline: 0; height: 20px; cursor: ns-resize; }
+[data-edges="e"], [data-edges="w"] { inset-block: 0; width: 20px; cursor: ew-resize; }
+[data-edges="n"]::before, [data-edges="s"]::before { width: 22px; height: 6px; }
+[data-edges="e"]::before, [data-edges="w"]::before { width: 6px; height: 22px; }
+[data-edges="n"] { top: -10px; }
+[data-edges="s"] { bottom: -10px; }
+[data-edges="w"] { left: -10px; }
+[data-edges="e"] { right: -10px; }
+[data-edges="nw"], [data-edges="ne"], [data-edges="se"], [data-edges="sw"] { width: 28px; height: 28px; }
+[data-edges="nw"]::before, [data-edges="ne"]::before,
+[data-edges="se"]::before, [data-edges="sw"]::before { width: 13px; height: 13px; border-radius: 50%; }
+[data-edges="nw"] { top: -14px; left: -14px; cursor: nwse-resize; }
+[data-edges="se"] { bottom: -14px; right: -14px; cursor: nwse-resize; }
+[data-edges="ne"] { top: -14px; right: -14px; cursor: nesw-resize; }
+[data-edges="sw"] { bottom: -14px; left: -14px; cursor: nesw-resize; }
+
+/* ---- ASCII stage ---- */
+
+.stage {
+  position: relative;
+  min-width: 0;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--stage-dark);
+  color: var(--chalk);
+  transition: background-color 0.2s;
+}
+.stage[data-mode="light"] { background: var(--stage-light); color: #17181b; }
+.stage.is-dragging { box-shadow: inset 0 0 0 4px var(--ember); }
+
+/* app.js sets the frame's size and scales the text inside it to fit the stage. */
+.art-frame { flex: none; position: relative; overflow: hidden; }
+
+/* Colour: a canvas with one pixel per character lies over the text. Multiplied with white text on
+   black it only colours the text, and screening the result onto the stage makes the black vanish.
+   On a light stage it is the other way round. */
+.tint { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.is-coloured .art-frame { background: #000; color: #fff; mix-blend-mode: screen; }
+.is-coloured .tint { mix-blend-mode: multiply; }
+.is-coloured[data-mode="light"] .art-frame { background: #fff; color: #000; mix-blend-mode: multiply; }
+.is-coloured[data-mode="light"] .tint { mix-blend-mode: screen; }
+.art {
+  margin: 0;
+  width: max-content;
+  transform-origin: 0 0;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-ligatures: none;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+  white-space: pre;
+}
+
+.prompt {
+  padding: 11px 20px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.stage:hover .prompt { background: rgb(255 255 255 / 0.2); }
+/* Makes the whole stage clickable. */
+.prompt::before { content: ""; position: absolute; inset: 0; }
+
+.for-touch { display: none; }
+@media (hover: none) {
+  .for-mouse { display: none; }
+  .for-touch { display: inline; }
+}
+
+@media (max-width: 800px) {
+  /* Lets the original and the stage sit between the image picker and the controls. */
+  body { display: flex; flex-direction: column; gap: 0; padding: 0; }
+  .panel, .stages { display: contents; }
+  header, .picker, #controls { padding-inline: 18px; }
+  header { padding-top: 20px; }
+  .picker { padding-block: 16px; }
+  .original { order: 1; flex: none; height: calc(40vh + 40px); height: calc(40svh + 40px); margin: 0 18px 16px; padding-inline: 14px; }
+  .segments-small .segment { padding: 0 9px; }
+  .all-controls { gap: 20px; }
+  .sliders { gap: 8px; }
+  input[type="range"] { height: 38px; } /* easier to touch */
+  .actions { position: static; padding-bottom: 0; }
+  /* Stays in view while the controls scroll under it. */
+  .stage {
+    position: sticky;
+    order: 2;
+    z-index: 1;
+    flex: none;
+    top: 0;
+    height: 44vh;
+    height: 44svh;
+    padding: 18px;
+    gap: 14px;
+    border-radius: 0 0 24px 24px;
+  }
+  #controls { order: 3; padding-block: 22px 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
